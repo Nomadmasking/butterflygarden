@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Firefly Gardens</title>
+  <!-- YouTube Playables SDK MUST be loaded first -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-brand">
+        <div class="biome-pill" id="biome-pill">
+          <span class="biome-dot" id="biome-dot"></span>
+          <span id="level-label">Garden 1</span>
+        </div>
+        <div class="sub-label" id="biome-name">Moonlit Meadow</div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-chip" title="Total Score">
+          <span class="metric-icon" aria-hidden="true">&#9733;</span>
+          <span id="score-val">0</span>
+        </div>
+        <div class="metric-chip streak-chip" id="streak-chip" title="Solve Streak">
+          <span class="metric-icon" aria-hidden="true">&#10022;</span>
+          <span id="streak-val">x1</span>
+        </div>
+        <div class="metric-chip timer-chip" id="timer-chip" title="Timer">
+          <span class="metric-icon" aria-hidden="true">&#9201;</span>
+          <span id="timer-val">0:00</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="mode-btn" type="button" aria-label="Switch Game Mode" title="Modes">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button class="icon-btn" id="help-btn" type="button" aria-label="How to Play" title="How to Play">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.4"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
+        </button>
+        <button class="icon-btn" id="sound-btn" type="button" aria-label="Toggle Sound" title="Sound">
+          <svg id="sound-icon-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-icon-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Unified Living Thought & Progress Strip (reduces cognitive clutter) -->
+    <button class="whisper-pill" id="whisper-pill" type="button" aria-live="polite" title="View Modes & Sanctuary Constellations">
+      <div class="fly-progress">
+        <span class="fly-counter" id="fly-counter">1 / 5</span>
+        <span class="spark-pips" id="spark-pips" aria-hidden="true"></span>
+      </div>
+      <span class="whisper-text" id="whisper-text">One firefly is awake — see how its shadow dots clear the way!</span>
+      <span class="whisper-chev" aria-hidden="true">&rsaquo;</span>
+    </button>
+
+    <!-- Main Board Stage -->
+    <main class="stage" id="stage">
+      <div class="wonder-toast hidden" id="wonder-toast" aria-live="polite"></div>
+      <div class="board-frame" id="board-frame">
+        <canvas id="board-canvas" aria-label="Firefly Gardens Puzzle Board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-dock">
+      <button class="ctrl-btn" id="undo-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        <span>Undo</span>
+      </button>
+
+      <button class="ctrl-btn toggle-btn" id="autodots-btn" type="button" aria-pressed="true" title="Automatically dot blocked cells when placing a firefly">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="5" cy="5" r="1.5"/><circle cx="19" cy="5" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="19" r="1.5"/></svg>
+        <span>Auto-Dots</span>
+      </button>
+
+      <button class="ctrl-btn" id="hint-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span>Hint</span>
+      </button>
+
+      <button class="ctrl-btn" id="reset-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Clear</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Loading Overlay (First Frame) -->
+  <div id="loading-overlay" class="overlay">
+    <div class="card splash-card">
+      <div class="splash-glow"></div>
+      <h1 class="game-title">Firefly Gardens</h1>
+      <p class="muted">Awakening the night meadow...</p>
+    </div>
+  </div>
+
+  <!-- Mode & Sanctuary Overlay (opened on demand, does not block initial play) -->
+  <div id="menu-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="card menu-card">
+      <button class="close-x" id="menu-close-btn" type="button" aria-label="Close menu">&times;</button>
+      <div class="logo-badge">&#10022; Twilight Sanctuary</div>
+      <h1 id="menu-title" class="game-title">Firefly Gardens</h1>
+      <p class="subtitle">Place one firefly in every row, column, and color garden. Keep them apart—even diagonally.</p>
+
+      <div class="stats-row compact">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="menu-best-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Gardens</div>
+          <div class="stat-value" id="menu-solved">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Stars</div>
+          <div class="stat-value" id="menu-stars">0</div>
+        </div>
+      </div>
+
+      <div class="sanctuary-box">
+        <div class="sanctuary-head">
+          <span>Sky Constellations</span>
+          <span id="constellation-count">0 / 6</span>
+        </div>
+        <div class="constellation-list" id="constellation-list"></div>
+      </div>
+
+      <div class="mode-buttons">
+        <button class="primary-btn" id="play-journey-btn" type="button">
+          <span class="btn-main">Garden Journey</span>
+          <span class="btn-sub" id="journey-sub">Continue Garden 1 (5&times;5)</span>
+        </button>
+        <button class="secondary-btn" id="play-blitz-btn" type="button">
+          <span class="btn-main">90s Fire Rush</span>
+          <span class="btn-sub">Speed-solve &amp; build combo multipliers</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay (Journey Level Complete) -->
+  <div id="win-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="card win-card">
+      <div class="stars-display" id="win-stars" aria-label="Stars earned">
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+      </div>
+      <h2 id="win-title" class="modal-title">Garden Glowing!</h2>
+      <p class="subtitle" id="win-subtitle">Every firefly found its sanctuary.</p>
+
+      <div class="discovery-banner hidden" id="win-discovery">
+        <div class="discovery-tag" id="win-discovery-tag">Constellation Awakened!</div>
+        <div class="discovery-name" id="win-discovery-name">The Starlight Owl</div>
+        <div class="discovery-fact" id="win-discovery-fact"></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Time</div>
+          <div class="stat-value" id="win-time">0:18</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Points</div>
+          <div class="stat-value" id="win-points">+240</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Streak</div>
+          <div class="stat-value" id="win-streak">x1</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="primary-btn" id="next-garden-btn" type="button">Next Garden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blitz Summary Overlay -->
+  <div id="blitz-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="blitz-title">
+    <div class="card win-card">
+      <div class="logo-badge">Time's Up!</div>
+      <h2 id="blitz-title" class="modal-title">Fire Rush Complete</h2>
+      <p class="subtitle" id="blitz-subtitle">The meadow shimmers with your lanterns.</p>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Rush Score</div>
+          <div class="stat-value" id="blitz-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Gardens</div>
+          <div class="stat-value" id="blitz-count">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best Rush</div>
+          <div class="stat-value" id="blitz-best">0</div>
+        </div>
+      </div>
+
+      <div class="modal-actions stack">
+        <button class="primary-btn" id="blitz-retry-btn" type="button">Play Rush Again</button>
+        <button class="ghost-btn" id="blitz-home-btn" type="button">Back to Modes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Overlay -->
+  <div id="help-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="card help-card">
+      <h2 id="help-title" class="modal-title">How to Play</h2>
+      <ul class="rules-list">
+        <li><strong>1 per Row, Column &amp; Garden:</strong> Each row, column, and bordered color patch holds one firefly.</li>
+        <li><strong>Give Them Space:</strong> Fireflies are shy—they can't touch side-by-side or diagonally.</li>
+        <li><strong>Natural Touch:</strong> Tap once to dot, tap twice (or <em>hold</em> / right-click) to wake a firefly, and <em>swipe</em> to paint dots.</li>
+        <li><strong>Hidden Dewdrops:</strong> Look for shimmering dewdrop buds on the board to uncover stardust &amp; firefly secrets.</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="primary-btn" id="help-close-btn" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay (Triggered by YouTube Playables onPause) -->
+  <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="card pause-card">
+      <h2 class="modal-title">Paused</h2>
+      <p class="muted">The fireflies are resting.</p>
+    </div>
+  </div>
+
+  <script src="yt-bridge.js"></script>
+  <script src="puzzle.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
